@@ -7,7 +7,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.conf import settings
 from yookassa import Configuration, Payment
-from .models import SessionStatus, Transaction, PollResponse
+from .models import SessionStatus, Transaction, PollResponse, Anime
 
 Configuration.account_id = getattr(settings, 'YOOKASSA_SHOP_ID', 'ВАШ_SHOP_ID')
 Configuration.secret_key = getattr(settings, 'YOOKASSA_SECRET_KEY', 'ВАШ_SECRET_KEY')
@@ -56,7 +56,8 @@ def intro(request):
 
 
 def index(request):
-    return render(request, 'index.html')
+    animes = Anime.objects.all()
+    return render(request, 'index.html', {'animes': animes})
 
 
 def watch(request, video_id):

@@ -4,15 +4,20 @@
 {% block content %}
 <h1>Каталог аниме</h1>
 <div class="catalog-grid">
-    <!-- Делаем 12 карточек (4 в ряд, 3 в столбец) -->
-    {% for i in "123456789012" %}
+    {% for anime in animes %}
     <div class="catalog-card glass-panel">
-        <img src="{% static 'img/poster.jpg' %}" alt="Постер" class="card-poster">
+        {% if anime.poster %}
+            <img src="{{ anime.poster.url }}" alt="{{ anime.title }}" class="card-poster">
+        {% else %}
+            <img src="{% static 'img/poster.jpg' %}" alt="{{ anime.title }}" class="card-poster">
+        {% endif %}
         <div class="card-content">
-            <div class="card-title">Название тайтла {{ forloop.counter }}</div>
-            <a href="{% url 'watch' 1 %}" class="card-btn">Смотреть</a>
+            <div class="card-title">{{ anime.title }}</div>
+            <a href="{% url 'watch' anime.id %}" class="card-btn">Смотреть</a>
         </div>
     </div>
+    {% empty %}
+        <p>Тайтлы пока не добавлены.</p>
     {% endfor %}
 </div>
 {% endblock %}
