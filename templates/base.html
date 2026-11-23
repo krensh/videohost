@@ -8,11 +8,30 @@
 </head>
 <body>
 
-    <!-- Левая реклама (на сливовом фоне) -->
+        <!-- Левая реклама (на сливовом фоне) -->
     <div class="ad-column left">
-        <div class="ad-box"></div>
-        <div class="ad-box"></div>
-        <div class="ad-box"></div>
+        <a href="{% url 'shop' %}" class="ad-box ad-promo">
+            <span class="ad-badge">Реклама</span>
+            <div class="ad-emoji">🍬</div>
+            <div class="ad-title">ЦТ слишком часто отвлекает?</div>
+            <div class="ad-text">Угости её конфетами и смотри видео спокойно!</div>
+            <span class="ad-cta">В магазин →</span>
+        </a>
+
+        <a href="{% url 'shop' %}" class="ad-box ad-promo">
+            <span class="ad-badge">Реклама</span>
+            <div class="ad-emoji">💆‍♀️</div>
+            <div class="ad-title">VIP-отдых на 10 минут</div>
+            <div class="ad-text">Полная тишина в плеере без лишних вопросов</div>
+            <span class="ad-cta">Оформить →</span>
+        </a>
+
+        <div class="ad-box ad-promo" id="ad-rotating-slot">
+            <span class="ad-badge">Партнёры</span>
+            <div class="ad-emoji" id="ad-rot-emoji">🎧</div>
+            <div class="ad-title" id="ad-rot-title">Аниме-озвучка 24/7</div>
+            <div class="ad-text" id="ad-rot-text">Слушай любимые опенинги без сжатия</div>
+        </div>
     </div>
 
     <!-- Центральный блок сайта (скроллится только он) -->
@@ -31,9 +50,23 @@
 
     <!-- Правая реклама -->
     <div class="ad-column right">
-        <div class="ad-box"></div>
-        <div class="ad-box"></div>
+        <a href="{% url 'shop' %}" class="ad-box ad-promo">
+            <span class="ad-badge">Реклама</span>
+            <div class="ad-emoji">🎁</div>
+            <div class="ad-title">Скидка на сувениры</div>
+            <div class="ad-text">Всего 50 ₽ за 2 минуты полного спокойствия</div>
+            <span class="ad-cta">Забрать →</span>
+        </a>
+
+        <div class="ad-box ad-promo">
+            <span class="ad-badge">Реклама</span>
+            <div class="ad-emoji">🚀</div>
+            <div class="ad-title">Здесь может быть ваш баннер</div>
+            <div class="ad-text">Размещение рекламы на TsundereTube</div>
+        </div>
     </div>
+
+
 
     <!-- ВИДЖЕТ ЦТ (Поверх всего) -->
     <div id="tsundere-box" class="in-corner">
@@ -53,5 +86,25 @@
     </div>
 
     <script src="{% static 'js/tsundere.js' %}"></script>
+    <script>
+        const adSlides = [
+            { emoji: '🎧', title: 'Аниме-озвучка 24/7', text: 'Слушай любимые опенинги без сжатия' },
+            { emoji: '🍜', title: 'Доставка рамена за 30 мин', text: 'Горячая лапша прямо к просмотру тайтлов' },
+            { emoji: '🎮', title: 'Игровой клуб Неко', text: 'Ночные пакеты со скидкой 30% студентам' }
+        ];
+        let adIdx = 0;
+        setInterval(() => {
+            adIdx = (adIdx + 1) % adSlides.length;
+            const slide = adSlides[adIdx];
+            const e = document.getElementById('ad-rot-emoji');
+            const t = document.getElementById('ad-rot-title');
+            const d = document.getElementById('ad-rot-text');
+            if (e && t && d) {
+                e.textContent = slide.emoji;
+                t.textContent = slide.title;
+                d.textContent = slide.text;
+            }
+        }, 10000);
+    </script>
 </body>
 </html>

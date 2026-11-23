@@ -2,42 +2,73 @@
 {% load static %}
 {% block title %}Магазин — TsundereTube{% endblock %}
 {% block content %}
-<h1>Магазин откупов</h1>
+<h1>Магазин подарков</h1>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="glass-panel" style="padding: 12px 16px; margin-bottom: 16px; border: 2px solid #4ade80; background: rgba(240, 253, 244, 0.9); color: #166534; text-align: center; border-radius: 14px; font-weight: 600;">
+            ✅ {{ message }}
+        </div>
+    {% endfor %}
+{% endif %}
+
 <div class="shop-list">
 
+    <!-- Товар 1: Коробка конфет -->
     <div class="shop-card glass-panel">
-        <img src="{% static 'img/product.jpg' %}" alt="Товар" class="shop-img">
+        <div class="shop-img" style="display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #ffe4ec, #ffc2d6); border-radius: 14px; flex-shrink: 0;">
+            <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+                <rect x="12" y="26" width="40" height="28" rx="4" fill="#ff7aa8"/>
+                <rect x="10" y="20" width="44" height="8" rx="3" fill="#ff4d8d"/>
+                <rect x="29" y="20" width="6" height="34" fill="#fff0f5"/>
+                <path d="M32 20C32 20 22 10 18 15C14 20 26 20 32 20Z" fill="#ff4d8d"/>
+                <path d="M32 20C32 20 42 10 46 15C50 20 38 20 32 20Z" fill="#ff4d8d"/>
+            </svg>
+        </div>
         <div class="shop-info">
-            <div class="shop-title">Подарок (хороший)</div>
-            <div class="shop-desc">ЦТ подобреет и не будет мешать 5 минут.</div>
+            <div class="shop-title">Коробка конфет</div>
+            <div class="shop-desc">Сладкий комплимент. Спокойный просмотр без уведомлений на 5 минут.</div>
         </div>
         <div class="shop-buy">
             <div class="shop-price">100 ₽</div>
-            <button class="buy-btn">Купить</button>
+            <a href="{% url 'create_payment' 'nice-gift' %}" class="buy-btn" style="text-decoration: none; display: inline-block; text-align: center;">Купить</a>
         </div>
     </div>
 
+    <!-- Товар 2: Скромный сувенир -->
     <div class="shop-card glass-panel">
-        <img src="{% static 'img/product.jpg' %}" alt="Товар" class="shop-img">
+        <div class="shop-img" style="display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #e0f2fe, #bae6fd); border-radius: 14px; flex-shrink: 0;">
+            <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+                <path d="M32 12L37.5 23.5L50 25.3L41 34L43.1 46.5L32 40.6L20.9 46.5L23 34L14 25.3L26.5 23.5L32 12Z" fill="#38bdf8" stroke="#0284c7" stroke-width="2" stroke-linejoin="round"/>
+                <circle cx="48" cy="16" r="3" fill="#ff7aa8"/>
+                <circle cx="16" cy="44" r="2.5" fill="#ff7aa8"/>
+            </svg>
+        </div>
         <div class="shop-info">
-            <div class="shop-title">Подарок (плохой)</div>
-            <div class="shop-desc">ЦТ обидится, но отстанет на 2 минуты.</div>
+            <div class="shop-title">Скромный сувенир</div>
+            <div class="shop-desc">Небольшой знак внимания. Перерыв от сообщений на 2 минуты.</div>
         </div>
         <div class="shop-buy">
             <div class="shop-price">50 ₽</div>
-            <button class="buy-btn">Купить</button>
+            <a href="{% url 'create_payment' 'simple-gift' %}" class="buy-btn" style="text-decoration: none; display: inline-block; text-align: center;">Купить</a>
         </div>
     </div>
 
+    <!-- Товар 3: Билет в спа-салон -->
     <div class="shop-card glass-panel">
-        <img src="{% static 'img/product.jpg' %}" alt="Товар" class="shop-img">
+        <div class="shop-img" style="display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #fef3c7, #fde68a); border-radius: 14px; flex-shrink: 0;">
+            <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+                <path d="M10 22C10 19.8 11.8 18 14 18H50C52.2 18 54 19.8 54 22V27C51.2 27 49 29.2 49 32C49 34.8 51.2 37 54 37V42C54 44.2 52.2 46 50 46H14C11.8 46 10 44.2 10 42V37C12.8 37 15 34.8 15 32C15 29.2 12.8 27 10 27V22Z" fill="#fbbf24" stroke="#d97706" stroke-width="2"/>
+                <path d="M32 24L34.2 29.5L40 30L35.6 33.8L37 39.5L32 36.4L27 39.5L28.4 33.8L24 30L29.8 29.5L32 24Z" fill="#fffbeb"/>
+            </svg>
+        </div>
         <div class="shop-info">
-            <div class="shop-title">Нанять киллера</div>
-            <div class="shop-desc">ЦТ уйдёт на 10 минут.</div>
+            <div class="shop-title">Билет в спа-салон</div>
+            <div class="shop-desc">Премиум-отдых. Полная тишина в плеере на 10 минут.</div>
         </div>
         <div class="shop-buy">
             <div class="shop-price">500 ₽</div>
-            <button class="buy-btn">Купить</button>
+            <a href="{% url 'create_payment' 'vip-pass' %}" class="buy-btn" style="text-decoration: none; display: inline-block; text-align: center;">Купить</a>
         </div>
     </div>
 

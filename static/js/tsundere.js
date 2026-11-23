@@ -1,3 +1,18 @@
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const box = document.getElementById('tsundere-box');
     const bubble = document.getElementById('tsundere-bubble');
@@ -5,23 +20,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!box) return;
 
-    // Функция показа опроса
-    const showPoll = () => {
-        // Защита от спама, если опрос уже открыт
+    let currentPhrase = '';
+    let isAnswering = false;
+
+    const showPoll = async () => {
         if (!poll.hidden) return;
 
-        box.classList.remove('in-corner');
-        box.classList.add('in-center');
-        bubble.textContent = 'Я тебе нравлюсь?';
-        poll.hidden = false;
-        document.body.classList.add('darkened');
+        try {
+            const response = await fetch('/api/tsundere/status/');
+            const data = await response.json();
 
-        // Сигнал  (пауза видео)
-        // Если плеера на странице нет, событие просто улетит в пустоту, и сайт не сломается.
-        document.dispatchEvent(new CustomEvent('tsundere:pause'));
+            if (!data.can_show) return;
+
+            currentPhrase = data.phrase || 'Я тебе нравлюсь?';
+            isAnswering = false;
+
+            box.classList.remove('in-corner');
+            box.classList.add('in-center');
+            bubble.textContent = currentPhrase;
+            poll.hidden = false;
+            document.body.classList.add('darkened');
+
+            document.dispatchEvent(new CustomEvent('tsundere:pause'));
+        } catch (error) {
+            console.error("Ошибка сервера ЦТ:", error);
+        }
     };
 
-    // Функция скрытия опроса
     const hidePoll = () => {
         poll.hidden = true;
         box.classList.remove('in-center');
@@ -29,22 +54,43 @@ document.addEventListener('DOMContentLoaded', () => {
         bubble.textContent = '...';
         document.body.classList.remove('darkened');
 
-        // Сигнал  (снять с паузы)
         document.dispatchEvent(new CustomEvent('tsundere:resume'));
     };
 
-    // Обработка кнопок
     poll.querySelectorAll('.poll-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            hidePoll();
+        btn.addEventListener('click', async () => {
+            if (isAnswering) return;
+            isAnswering = true;
+
+            const isYes = btn.dataset.answer === 'yes';
+            poll.hidden = true;
+
+            try {
+                const res = await fetch('/api/tsundere/answer/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        question: currentPhrase,
+                        answer: isYes
+                    })
+                });
+                const result = await res.json();
+
+                if (result.reply) {
+                    bubble.textContent = result.reply;
+                    setTimeout(hidePoll, 1500);
+                } else {
+                    hidePoll();
+                }
+            } catch (error) {
+                hidePoll();
+            }
         });
     });
 
-    // ТАЙМЕР НА 30 СЕКУНД (теперь работает на ВСЕХ страницах)
-    setInterval(() => {
-        showPoll();
-    }, 30000);
-
-    // Оставляем тестовую функцию для ручного вызова из консоли
+    setInterval(showPoll, 30000);
     window.testTsunderePoll = showPoll;
 });
