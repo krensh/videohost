@@ -20,6 +20,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!box) return;
 
+        // Массив фраз
+    const cornerPhrases = [
+        "Хмф!",
+        "Не мешай смотреть!",
+        "Я всё вижу...",
+        "Скучно...",
+        "Ты ещё здесь?",
+        "Бака!",
+        "Н-не думай, что я жду тебя!",
+        "Я тут просто так сижу.",
+        "Смотри уже быстрее...",
+        "Эй, не игнорируй меня!",
+        "У тебя странный вкус в аниме.",
+        "Хочешь конфетку..?"
+    ];
+
     let currentPhrase = '';
     let isAnswering = false;
 
@@ -51,7 +67,8 @@ document.addEventListener('DOMContentLoaded', () => {
         poll.hidden = true;
         box.classList.remove('in-center');
         box.classList.add('in-corner');
-        bubble.textContent = '...';
+        const randomPhrase = cornerPhrases[Math.floor(Math.random() * cornerPhrases.length)];
+        bubble.textContent = randomPhrase;
         document.body.classList.remove('darkened');
 
         document.dispatchEvent(new CustomEvent('tsundere:resume'));
