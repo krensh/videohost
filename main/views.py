@@ -1,13 +1,13 @@
 import json
 import uuid
 import random
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse, HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.conf import settings
 from yookassa import Configuration, Payment
-from .models import SessionStatus, Transaction, PollResponse, Anime
+from .models import SessionStatus, Transaction, PollResponse, Anime, Episode
 
 Configuration.account_id = getattr(settings, 'YOOKASSA_SHOP_ID', 'ВАШ_SHOP_ID')
 Configuration.secret_key = getattr(settings, 'YOOKASSA_SECRET_KEY', 'ВАШ_SECRET_KEY')
@@ -61,7 +61,20 @@ def index(request):
 
 
 def watch(request, video_id):
-    return render(request, 'watch.html', {'video_id': video_id})
+    anime = get_object_or_404(Anime, id=video_id)
+    episodes = anime.episodes.all()
+    ep_num = request.GET.get('ep')
+    if ep_num:
+        current_episode = episodes.filter(number=ep_num).first()
+    else:
+        current_episode = episodes.first()
+
+    return render(request, 'watch.html', {
+        'anime': anime,
+        'episodes': episodes,
+        'current_episode': current_episode,
+    })
+
 
 
 def shop(request):

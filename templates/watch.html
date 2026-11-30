@@ -1,11 +1,40 @@
 {% extends 'base.html' %}
-{% block title %}Просмотр — TsundereTube{% endblock %}
+{% block title %}{{ anime.title }} — TsundereTube{% endblock %}
 {% block content %}
-<h1>Просмотр (video_id = {{ video_id }})</h1>
+<h1>{{ anime.title }}{% if current_episode %} — Серия {{ current_episode.number }}{% endif %}</h1>
+
 <div class="player-wrap">
     <div id="player-container" class="player-stub">
-        🎬 Здесь будет плеер
+        {% if current_episode and current_episode.video %}
+            <video id="anime-player" controls style="width: 100%; height: 100%; object-fit: contain; background: #000;">
+                <source src="{{ current_episode.video.url }}" type="video/mp4">
+            </video>
+        {% else %}
+            🎬 Серии пока не добавлены
+        {% endif %}
     </div>
 </div>
-<p class="hint">ЦТ может поставить видео на паузу — обработать событие <code>tsundere:pause</code>.</p>
+
+{% if episodes %}
+<div class="episodes-list" style="margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
+    {% for ep in episodes %}
+        <a href="?ep={{ ep.number }}" class="card-btn" style="padding: 8px 16px; {% if current_episode and ep.id == current_episode.id %}opacity: 0.6; pointer-events: none;{% endif %}">
+            Серия {{ ep.number }}
+        </a>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if anime.description %}
+<p style="margin-top: 15px;">{{ anime.description }}</p>
+{% endif %}
+
+<script>
+    window.addEventListener('tsundere:pause', function () {
+        const player = document.getElementById('anime-player');
+        if (player && !player.paused) {
+            player.pause();
+        }
+    });
+</script>
 {% endblock %}
