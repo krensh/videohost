@@ -58,6 +58,9 @@ document.addEventListener('DOMContentLoaded', () => {
             document.body.classList.add('darkened');
 
             document.dispatchEvent(new CustomEvent('tsundere:pause'));
+                        const player = document.getElementById('anime-player');
+            if (player) player.pause();
+
         } catch (error) {
             console.error("Ошибка сервера ЦТ:", error);
         }
@@ -72,6 +75,10 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.classList.remove('darkened');
 
         document.dispatchEvent(new CustomEvent('tsundere:resume'));
+                const player = document.getElementById('anime-player');
+        if (player) player.play();
+
+        
     };
 
     poll.querySelectorAll('.poll-btn').forEach(btn => {

@@ -38,3 +38,39 @@
     });
 </script>
 {% endblock %}
+<script>
+    function pauseAnimePlayer() {
+        const player = document.getElementById('anime-player');
+        if (player && !player.paused) {
+            player.pause();
+        }
+    }
+
+    window.addEventListener('tsundere:pause', pauseAnimePlayer);
+    document.addEventListener('tsundere:pause', pauseAnimePlayer);
+
+    const tsundereBox = document.getElementById('tsundere-box');
+    if (tsundereBox) {
+        const observer = new MutationObserver(() => {
+            if (!tsundereBox.classList.contains('in-corner')) {
+                pauseAnimePlayer();
+            }
+        });
+        observer.observe(tsundereBox, { attributes: true, attributeFilter: ['class'] });
+    }
+</script>
+<script>
+    document.addEventListener('tsundere:pause', function () {
+        const player = document.getElementById('anime-player');
+        if (player && !player.paused) {
+            player.pause();
+        }
+    });
+
+    document.addEventListener('tsundere:resume', function () {
+        const player = document.getElementById('anime-player');
+        if (player && player.paused) {
+            player.play();
+        }
+    });
+</script>
