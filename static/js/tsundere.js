@@ -17,10 +17,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const box = document.getElementById('tsundere-box');
     const bubble = document.getElementById('tsundere-bubble');
     const poll = document.getElementById('tsundere-poll');
+    const timerBox = document.getElementById('tsundere-timer');
+    const timerVal = document.getElementById('tsundere-timer-val');
 
     if (!box) return;
 
-        // Массив фраз
+    // Массив фраз в углу
     const cornerPhrases = [
         "Хмф!",
         "Не мешай смотреть!",
@@ -38,32 +40,65 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let currentPhrase = '';
     let isAnswering = false;
+    let remainingSec = 0;
+
+    // Отрисовка и видимость плашки с таймером над ЦТ
+    const renderTimer = () => {
+        if (!timerBox || !timerVal) return;
+
+        if (remainingSec > 0) {
+            const mins = Math.floor(remainingSec / 60);
+            const secs = remainingSec % 60;
+            timerVal.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            timerBox.style.display = 'block';
+        } else {
+            timerBox.style.display = 'none';
+        }
+    };
+
+    // Ежесекундный тик обратного отсчёта
+    setInterval(() => {
+        if (remainingSec > 0) {
+            remainingSec--;
+            renderTimer();
+        }
+    }, 1000);
+
+    // Запрос статуса и остатка минут с сервера
+    const syncStatus = async () => {
+        try {
+            const response = await fetch('/api/tsundere/status/');
+            const data = await response.json();
+            remainingSec = data.remaining_seconds || 0;
+            renderTimer();
+            return data;
+        } catch (error) {
+            console.error("Ошибка сервера ЦТ:", error);
+            return null;
+        }
+    };
+
+    // Сразу проверяем при загрузке страницы, не куплен ли откуп
+    syncStatus();
 
     const showPoll = async () => {
         if (!poll.hidden) return;
 
-        try {
-            const response = await fetch('/api/tsundere/status/');
-            const data = await response.json();
+        const data = await syncStatus();
+        if (!data || !data.can_show) return;
 
-            if (!data.can_show) return;
+        currentPhrase = data.phrase || 'Я тебе нравлюсь?';
+        isAnswering = false;
 
-            currentPhrase = data.phrase || 'Я тебе нравлюсь?';
-            isAnswering = false;
+        box.classList.remove('in-corner');
+        box.classList.add('in-center');
+        bubble.textContent = currentPhrase;
+        poll.hidden = false;
+        document.body.classList.add('darkened');
 
-            box.classList.remove('in-corner');
-            box.classList.add('in-center');
-            bubble.textContent = currentPhrase;
-            poll.hidden = false;
-            document.body.classList.add('darkened');
-
-            document.dispatchEvent(new CustomEvent('tsundere:pause'));
-                        const player = document.getElementById('anime-player');
-            if (player) player.pause();
-
-        } catch (error) {
-            console.error("Ошибка сервера ЦТ:", error);
-        }
+        document.dispatchEvent(new CustomEvent('tsundere:pause'));
+        const player = document.getElementById('anime-player');
+        if (player) player.pause();
     };
 
     const hidePoll = () => {
@@ -75,10 +110,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.classList.remove('darkened');
 
         document.dispatchEvent(new CustomEvent('tsundere:resume'));
-                const player = document.getElementById('anime-player');
+        const player = document.getElementById('anime-player');
         if (player) player.play();
-
-        
     };
 
     poll.querySelectorAll('.poll-btn').forEach(btn => {

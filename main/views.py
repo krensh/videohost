@@ -2,15 +2,11 @@ import json
 import uuid
 import random
 from django.shortcuts import render, redirect, get_object_or_404
-from django.http import JsonResponse, HttpResponse
-from django.views.decorators.csrf import csrf_exempt
+from django.http import JsonResponse
 from django.views.decorators.http import require_POST
-from django.conf import settings
-from yookassa import Configuration, Payment
+from django.contrib import messages
+from django.utils import timezone
 from .models import SessionStatus, Transaction, PollResponse, Anime, Episode
-
-Configuration.account_id = getattr(settings, 'YOOKASSA_SHOP_ID', 'ВАШ_SHOP_ID')
-Configuration.secret_key = getattr(settings, 'YOOKASSA_SECRET_KEY', 'ВАШ_SECRET_KEY')
 
 SHOP_ITEMS = {
     'nice-gift': {'title': 'Коробка конфет', 'price': '100.00', 'minutes': 5},
@@ -76,28 +72,11 @@ def watch(request, video_id):
     })
 
 
-
 def shop(request):
-    session_key = _get_session_key(request)
-    # Проверяем последний неоплаченный заказ при возврате из ЮKassa
-    last_tx = Transaction.objects.filter(session_key=session_key, status='pending').last()
-
-    if last_tx:
-        try:
-            payment_info = Payment.find_one(last_tx.payment_id)
-            if payment_info.status == 'succeeded':
-                last_tx.status = 'succeeded'
-                last_tx.save()
-
-                status_obj, _ = SessionStatus.objects.get_or_create(session_key=session_key)
-                status_obj.add_quiet_minutes(last_tx.minutes_reward)
-        except Exception:
-            pass
-
     return render(request, 'shop.html')
 
 
-# --- ОПЛАТА И ВЕБХУК ---
+# --- ПОКУПКА МИНУТ СПОКОЙСТВИЯ ---
 
 def create_payment(request, item_slug):
     item = SHOP_ITEMS.get(item_slug)
@@ -105,67 +84,24 @@ def create_payment(request, item_slug):
         return redirect('shop')
 
     session_key = _get_session_key(request)
-    idempotence_key = str(uuid.uuid4())
 
-    try:
-        # Пытаемся создать реальный тестовый платеж в ЮKassa
-        payment = Payment.create({
-            "amount": {"value": item['price'], "currency": "RUB"},
-            "confirmation": {
-                "type": "redirect",
-                "return_url": request.build_absolute_uri('/shop/')
-            },
-            "capture": True,
-            "description": f"Покупка: {item['title']}",
-            "metadata": {
-                "session_key": session_key,
-                "minutes": item['minutes']
-            }
-        }, idempotence_key)
+    Transaction.objects.create(
+        session_key=session_key,
+        payment_id=f"order_{uuid.uuid4().hex[:12]}",
+        item_slug=item_slug,
+        amount=item['price'],
+        minutes_reward=item['minutes'],
+        status='succeeded'
+    )
 
-        Transaction.objects.create(
-            session_key=session_key,
-            payment_id=payment.id,
-            item_slug=item_slug,
-            amount=item['price'],
-            minutes_reward=item['minutes'],
-            status='pending'
-        )
-        return redirect(payment.confirmation.confirmation_url)
+    status_obj, _ = SessionStatus.objects.get_or_create(session_key=session_key)
+    status_obj.add_quiet_minutes(item['minutes'])
 
-    except Exception:
-        # Офлайн-страховка: если нет интернета или ключей, засчитываем покупку сразу
-        Transaction.objects.create(
-            session_key=session_key,
-            payment_id=f"local_{idempotence_key}",
-            item_slug=item_slug,
-            amount=item['price'],
-            minutes_reward=item['minutes'],
-            status='succeeded'
-        )
-        status_obj, _ = SessionStatus.objects.get_or_create(session_key=session_key)
-        status_obj.add_quiet_minutes(item['minutes'])
-        return redirect('shop')
-
-
-@csrf_exempt
-@require_POST
-def yookassa_webhook(request):
-    try:
-        event_json = json.loads(request.body)
-        if event_json.get('event') == 'payment.succeeded':
-            payment_id = event_json.get('object', {}).get('id')
-            transaction = Transaction.objects.filter(payment_id=payment_id, status='pending').first()
-            if transaction:
-                transaction.status = 'succeeded'
-                transaction.save()
-
-                status_obj, _ = SessionStatus.objects.get_or_create(session_key=transaction.session_key)
-                status_obj.add_quiet_minutes(transaction.minutes_reward)
-
-        return HttpResponse(status=200)
-    except Exception:
-        return HttpResponse(status=400)
+    messages.success(
+        request,
+        f"Вы купили «{item['title']}»! ЦТ не будет беспокоить вас ещё {item['minutes']} мин."
+    )
+    return redirect('shop')
 
 
 # --- API ДЛЯ TSUNDERE.JS ---
@@ -175,9 +111,14 @@ def api_check_status(request):
     status_obj, _ = SessionStatus.objects.get_or_create(session_key=session_key)
     is_quiet = status_obj.is_quiet
 
+    remaining_seconds = 0
+    if is_quiet:
+        remaining_seconds = max(0, int((status_obj.quiet_until - timezone.now()).total_seconds()))
+
     return JsonResponse({
         'can_show': not is_quiet,
-        'phrase': random.choice(TSUNDERE_PHRASES) if not is_quiet else ""
+        'phrase': random.choice(TSUNDERE_PHRASES) if not is_quiet else "",
+        'remaining_seconds': remaining_seconds
     })
 
 
@@ -194,7 +135,6 @@ def api_submit_answer(request):
             question_text=question,
             answer=answer
         )
-
 
         if answer:
             reply = random.choice(REPLIES_YES)
